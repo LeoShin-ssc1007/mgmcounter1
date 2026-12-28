@@ -35,11 +35,15 @@ import {
   validatePlayerName,
 } from './game/rules';
 import {
+  BGM_URL,
+  bindBackgroundMusicElement,
   playBlindCurtainCue,
   playErrorBump,
   playResultChime,
   playStartClick,
   playStopClick,
+  setBackgroundMusicMuted,
+  tryStartBackgroundMusic,
 } from './utils/audio';
 import {
   clearRecords,
@@ -83,6 +87,9 @@ export default function App() {
 
   const startPerfTimeRef = useRef<number | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const bgmAudioRef = useRef<HTMLAudioElement>(null);
+  const mutedRef = useRef<boolean>(muted);
+  mutedRef.current = muted;
 
   // Keep body data-state in sync for accessibility & automated state inspection
   useEffect(() => {
@@ -93,6 +100,35 @@ export default function App() {
   useEffect(() => {
     savePreferences({ isBlind, muted });
   }, [isBlind, muted]);
+
+  // Bind looping background music element and unlock on first gesture
+  useEffect(() => {
+    bindBackgroundMusicElement(bgmAudioRef.current);
+    setBackgroundMusicMuted(mutedRef.current);
+    return () => {
+      bgmAudioRef.current?.pause();
+      bindBackgroundMusicElement(null);
+    };
+  }, []);
+
+  useEffect(() => {
+    setBackgroundMusicMuted(muted);
+  }, [muted]);
+
+  useEffect(() => {
+    const unlockOnGesture = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('[data-audio-toggle="true"]')) return;
+      tryStartBackgroundMusic();
+    };
+
+    window.addEventListener('pointerdown', unlockOnGesture, { passive: true });
+    window.addEventListener('keydown', unlockOnGesture, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockOnGesture);
+      window.removeEventListener('keydown', unlockOnGesture);
+    };
+  }, []);
 
   const currentDisplayName = screen === 'title' ? nameInput : activePlayer;
   const targetConfig = TARGET_MAP[selectedTarget];
@@ -268,7 +304,10 @@ export default function App() {
   const handleToggleMute = useCallback(
     (e?: React.MouseEvent<HTMLButtonElement>) => {
       e?.currentTarget.blur();
-      setMuted((prev) => !prev);
+      const next = !mutedRef.current;
+      mutedRef.current = next;
+      setMuted(next);
+      setBackgroundMusicMuted(next);
     },
     [],
   );
@@ -290,7 +329,10 @@ export default function App() {
 
       if (!isTyping && (e.key === 'm' || e.key === 'M')) {
         e.preventDefault();
-        setMuted((prev) => !prev);
+        const next = !mutedRef.current;
+        mutedRef.current = next;
+        setMuted(next);
+        setBackgroundMusicMuted(next);
         return;
       }
 
@@ -339,6 +381,14 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F5F7F5] text-[#0E1411]">
+      <audio
+        ref={bgmAudioRef}
+        src={BGM_URL}
+        loop
+        preload="auto"
+        className="hidden"
+        aria-hidden="true"
+      />
       {/* Compact Game Shell Bar */}
       <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-4 px-5 py-4 sm:px-8">
         <button
@@ -362,9 +412,10 @@ export default function App() {
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            tabIndex={-1}
+            data-audio-toggle="true"
             onClick={handleToggleMute}
             aria-label={muted ? '소리 켜기' : '소리 끄기'}
+            title={muted ? '배경음·소리 켜기 (M)' : '배경음·소리 끄기 (M)'}
             aria-pressed={muted}
             className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#DCE3DE] bg-white text-[#0E1411] hover:bg-[#EBF0EC] transition-colors"
           >

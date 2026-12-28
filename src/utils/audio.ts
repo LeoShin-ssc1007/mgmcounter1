@@ -1,6 +1,44 @@
 import type { AccuracyGradeKey } from '../game/rules';
 
+export const BGM_URL =
+  '/assets/aistudio/_________________________________________________-__________lIlbear_a77c2901.mp3';
+
 let audioCtx: AudioContext | null = null;
+let bgmAudio: HTMLAudioElement | null = null;
+let bgmMuted = false;
+
+export function bindBackgroundMusicElement(
+  audio: HTMLAudioElement | null,
+): void {
+  bgmAudio = audio;
+  if (!audio) return;
+  audio.loop = true;
+  audio.volume = 0.35;
+  audio.muted = bgmMuted;
+}
+
+export function setBackgroundMusicMuted(muted: boolean): void {
+  bgmMuted = muted;
+  if (!bgmAudio) return;
+
+  bgmAudio.muted = muted;
+  if (muted) {
+    bgmAudio.pause();
+  } else {
+    void bgmAudio.play().catch(() => {
+      // Autoplay blocked until the next user gesture
+    });
+  }
+}
+
+export function tryStartBackgroundMusic(): void {
+  if (bgmMuted || !bgmAudio || !bgmAudio.paused) return;
+
+  bgmAudio.muted = false;
+  void bgmAudio.play().catch(() => {
+    // Autoplay blocked until an eligible user gesture
+  });
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
