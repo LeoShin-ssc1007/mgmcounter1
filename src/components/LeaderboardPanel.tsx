@@ -152,23 +152,28 @@ export function LeaderboardPanel({
                     >
                       {entry.rank}
                     </td>
-                    <td className="py-3 pr-2 max-w-[140px]">
-                      <div className="truncate font-semibold text-[#0E1411]">
+                    <td className="py-3 pr-2">
+                      <div className="truncate max-w-[130px] font-semibold text-[#0E1411]">
                         {entry.playerName}
                       </div>
-                      <div className="mt-0.5 text-[11px] text-[#525E58] tabular-nums">
+                      <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[10.5px] leading-snug text-[#525E58] tabular-nums">
                         {TARGETS.map((t) => {
                           const rec = entry.recordsByTarget[t.id];
-                          return rec
-                            ? `${t.shortLabel} ${formatSeconds(rec.elapsedMs)}`
-                            : `${t.shortLabel} -`;
-                        }).join(' · ')}
+                          return (
+                            <span key={t.id} className="whitespace-nowrap">
+                              {t.shortLabel}{' '}
+                              <span className="font-mono">
+                                {rec ? formatSeconds(rec.elapsedMs) : '-'}
+                              </span>
+                            </span>
+                          );
+                        })}
                       </div>
                     </td>
-                    <td className="py-3 px-2 text-right text-xs text-[#525E58] tabular-nums whitespace-nowrap">
+                    <td className="py-3 px-2 text-right text-xs text-[#525E58] tabular-nums whitespace-nowrap align-top">
                       {entry.completedCount}/3
                     </td>
-                    <td className="py-3 pl-2 pr-2.5 text-right font-mono text-xs font-semibold text-[#0E1411] tabular-nums whitespace-nowrap">
+                    <td className="py-3 pl-2 pr-2.5 text-right font-mono text-xs font-semibold text-[#0E1411] tabular-nums whitespace-nowrap align-top">
                       {formatAbsError(entry.avgAbsErrorMs)}
                     </td>
                   </tr>

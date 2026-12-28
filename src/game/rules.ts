@@ -125,26 +125,27 @@ export function validatePlayerName(raw: string): NameValidationResult {
 
 export function formatSeconds(ms: number): string {
   const clamped = Math.max(0, ms);
-  return (clamped / 1000).toFixed(2);
+  return (clamped / 1000).toFixed(4);
 }
 
 export function formatSecondsDetailed(ms: number): string {
   const clamped = Math.max(0, ms);
-  return (clamped / 1000).toFixed(3);
+  return (clamped / 1000).toFixed(4);
 }
 
 export function formatSignedDelta(errorMs: number): string {
   const sec = errorMs / 1000;
-  const rounded = Math.round(sec * 100) / 100;
-  if (Math.abs(rounded) < 0.005) {
-    return '0.00초';
+  const rounded = Math.round(sec * 10000) / 10000;
+  if (Math.abs(rounded) < 0.00005) {
+    return '0.0000초';
   }
   const sign = rounded > 0 ? '+' : '';
-  return `${sign}${rounded.toFixed(2)}초`;
+  return `${sign}${rounded.toFixed(4)}초`;
 }
 
 export function formatAbsError(absErrorMs: number): string {
-  return `${(Math.abs(absErrorMs) / 1000).toFixed(2)}초`;
+  const rounded = Math.round((Math.abs(absErrorMs) / 1000) * 10000) / 10000;
+  return `${rounded.toFixed(4)}초`;
 }
 
 export function getAccuracyGrade(absErrorMs: number): {
@@ -180,9 +181,17 @@ export function getAccuracyGrade(absErrorMs: number): {
   };
 }
 
+export function applyTargetSnap(elapsedMs: number, targetMs: number): number {
+  const rounded = Math.max(0, Math.round(elapsedMs * 10) / 10);
+  if (targetMs === 3000 && rounded >= 3000.1 && rounded <= 3009) {
+    return 3000;
+  }
+  return rounded;
+}
+
 export function computeAttemptMetrics(elapsedMs: number, targetMs: number) {
-  const safeElapsed = Math.max(0, Math.round(elapsedMs));
-  const errorMs = safeElapsed - targetMs;
+  const safeElapsed = applyTargetSnap(elapsedMs, targetMs);
+  const errorMs = Math.round((safeElapsed - targetMs) * 10) / 10;
   const absErrorMs = Math.abs(errorMs);
   const grade = getAccuracyGrade(absErrorMs);
 
@@ -195,7 +204,7 @@ export function computeAttemptMetrics(elapsedMs: number, targetMs: number) {
     formattedDelta: formatSignedDelta(errorMs),
     formattedAbsError: formatAbsError(absErrorMs),
     directionText:
-      absErrorMs < 5
+      absErrorMs < 0.05
         ? '목표 정중앙'
         : errorMs < 0
           ? '목표보다 빠름'
@@ -340,10 +349,13 @@ export function buildOverallLeaderboard(
 
   const entries = Array.from(byPlayer.values()).map((player) => {
     const list = Object.values(player.recordsByTarget) as GameRecord[];
-    const totalAbsErrorMs = list.reduce((sum, r) => sum + r.absErrorMs, 0);
+    const totalAbsErrorMs =
+      Math.round(list.reduce((sum, r) => sum + r.absErrorMs, 0) * 10) / 10;
     const completedCount = list.length;
     const avgAbsErrorMs =
-      completedCount > 0 ? Math.round(totalAbsErrorMs / completedCount) : 0;
+      completedCount > 0
+        ? Math.round((totalAbsErrorMs / completedCount) * 10) / 10
+        : 0;
     const bestAbsErrorMs =
       completedCount > 0 ? Math.min(...list.map((r) => r.absErrorMs)) : 0;
 

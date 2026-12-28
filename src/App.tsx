@@ -135,9 +135,10 @@ export default function App() {
       (r): r is GameRecord => Boolean(r),
     );
     if (done.length < TARGETS.length) return null;
-    const avgMs = Math.round(
-      done.reduce((sum, r) => sum + r.absErrorMs, 0) / done.length,
-    );
+    const avgMs =
+      Math.round(
+        (done.reduce((sum, r) => sum + r.absErrorMs, 0) / done.length) * 10,
+      ) / 10;
     return { records: done, avgMs };
   }, [playerProgress]);
 
@@ -197,7 +198,10 @@ export default function App() {
     const startedAt = startPerfTimeRef.current;
     if (startedAt === null) return;
 
-    const elapsedMs = Math.max(0, Math.round(performance.now() - startedAt));
+    const elapsedMs = Math.max(
+      0,
+      Math.round((performance.now() - startedAt) * 10) / 10,
+    );
     startPerfTimeRef.current = null;
 
     const newRecord = createGameRecord({
@@ -374,7 +378,7 @@ export default function App() {
       </div>
 
       {/* Main Two-Column Desktop Studio Layout */}
-      <main className="mx-auto grid max-w-[1160px] grid-cols-1 gap-6 px-5 pb-10 sm:px-8 lg:grid-cols-[minmax(0,1.28fr)_minmax(340px,0.72fr)] lg:items-stretch lg:gap-8">
+      <main className="mx-auto grid max-w-[1180px] grid-cols-1 gap-6 px-5 pb-10 sm:px-8 lg:grid-cols-[minmax(0,1.22fr)_minmax(380px,0.78fr)] lg:items-stretch lg:gap-8">
         {/* Dominant Stage Panel */}
         <section
           className="rounded-xl border border-[#DCE3DE] bg-white p-6 sm:p-8"
@@ -771,16 +775,16 @@ export default function App() {
 
               {/* Key Precision Metrics Strip */}
               <div className="mt-5 grid w-full grid-cols-3 divide-x divide-[#E5ECE7] border-y border-[#E5ECE7] py-4 text-center">
-                <div className="px-2">
+                <div className="px-1.5 sm:px-2">
                   <div className="text-xs text-[#525E58]">측정 기록</div>
-                  <div className="mt-1 font-mono text-lg font-bold text-[#0E1411] tabular-nums">
+                  <div className="mt-1 font-mono text-sm font-bold text-[#0E1411] tabular-nums whitespace-nowrap sm:text-lg">
                     {lastAttemptMetrics.formattedDetailed}초
                   </div>
                 </div>
-                <div className="px-2">
+                <div className="px-1.5 sm:px-2">
                   <div className="text-xs text-[#525E58]">오차</div>
                   <div
-                    className={`mt-1 font-mono text-lg font-bold tabular-nums ${
+                    className={`mt-1 font-mono text-sm font-bold tabular-nums whitespace-nowrap sm:text-lg ${
                       lastRecord.gradeKey === 'perfect'
                         ? 'text-[#008A28]'
                         : lastRecord.gradeKey === 'great'
@@ -791,10 +795,10 @@ export default function App() {
                     {lastAttemptMetrics.formattedDelta}
                   </div>
                 </div>
-                <div className="px-2">
+                <div className="px-1.5 sm:px-2">
                   <div className="text-xs text-[#525E58]">종목 순위</div>
                   <div
-                    className={`mt-1 font-mono text-lg font-bold tabular-nums ${
+                    className={`mt-1 font-mono text-sm font-bold tabular-nums whitespace-nowrap sm:text-lg ${
                       lastAttemptRankInfo?.rank === 1
                         ? 'text-[#A16B06]'
                         : 'text-[#0E1411]'

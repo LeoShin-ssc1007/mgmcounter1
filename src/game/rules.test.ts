@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  applyTargetSnap,
   buildOverallLeaderboard,
   buildTargetLeaderboard,
   computeAttemptMetrics,
   countUniquePlayers,
   createGameRecord,
+  formatAbsError,
   formatSignedDelta,
   getErrorRulerPercent,
   getNextAvailableTarget,
@@ -40,21 +42,32 @@ test('computeAttemptMetrics computes exact, early, and late deltas accurately', 
   const exact = computeAttemptMetrics(7770, 7770);
   assert.equal(exact.errorMs, 0);
   assert.equal(exact.absErrorMs, 0);
-  assert.equal(exact.formattedTime, '7.77');
-  assert.equal(exact.formattedDelta, '0.00초');
+  assert.equal(exact.formattedTime, '7.7700');
+  assert.equal(exact.formattedDetailed, '7.7700');
+  assert.equal(exact.formattedDelta, '0.0000초');
   assert.equal(exact.gradeKey, 'perfect');
 
-  const early = computeAttemptMetrics(4910, 5000);
-  assert.equal(early.errorMs, -90);
-  assert.equal(early.absErrorMs, 90);
-  assert.equal(early.formattedDelta, '-0.09초');
+  const subMs = computeAttemptMetrics(3009.44, 3000);
+  assert.equal(subMs.elapsedMs, 3009.4);
+  assert.equal(subMs.errorMs, 9.4);
+  assert.equal(subMs.absErrorMs, 9.4);
+  assert.equal(subMs.formattedTime, '3.0094');
+  assert.equal(subMs.formattedDelta, '+0.0094초');
+  assert.equal(subMs.directionText, '목표보다 느림');
+  assert.equal(subMs.gradeKey, 'perfect');
+
+  const early = computeAttemptMetrics(4910.3, 5000);
+  assert.equal(early.errorMs, -89.7);
+  assert.equal(early.absErrorMs, 89.7);
+  assert.equal(early.formattedTime, '4.9103');
+  assert.equal(early.formattedDelta, '-0.0897초');
   assert.equal(early.directionText, '목표보다 빠름');
   assert.equal(early.gradeKey, 'great');
 
   const late = computeAttemptMetrics(3240, 3000);
   assert.equal(late.errorMs, 240);
   assert.equal(late.absErrorMs, 240);
-  assert.equal(late.formattedDelta, '+0.24초');
+  assert.equal(late.formattedDelta, '+0.2400초');
   assert.equal(late.directionText, '목표보다 느림');
   assert.equal(late.gradeKey, 'good');
 
@@ -63,10 +76,44 @@ test('computeAttemptMetrics computes exact, early, and late deltas accurately', 
 });
 
 test('formatSignedDelta handles tiny near-zero rounding cleanly', () => {
-  assert.equal(formatSignedDelta(2), '0.00초');
-  assert.equal(formatSignedDelta(-3), '0.00초');
-  assert.equal(formatSignedDelta(40), '+0.04초');
-  assert.equal(formatSignedDelta(-150), '-0.15초');
+  assert.equal(formatSignedDelta(0.02), '0.0000초');
+  assert.equal(formatSignedDelta(-0.03), '0.0000초');
+  assert.equal(formatSignedDelta(0.2), '+0.0002초');
+  assert.equal(formatSignedDelta(-0.7), '-0.0007초');
+  assert.equal(formatSignedDelta(40), '+0.0400초');
+  assert.equal(formatSignedDelta(-150), '-0.1500초');
+});
+
+test('applyTargetSnap snaps 3.0001s through 3.0090s to 3.0000s only on 3s target', () => {
+  assert.equal(applyTargetSnap(3000.1, 3000), 3000);
+  assert.equal(applyTargetSnap(3004.7, 3000), 3000);
+  assert.equal(applyTargetSnap(3009.0, 3000), 3000);
+  assert.equal(applyTargetSnap(3009.1, 3000), 3009.1);
+  assert.equal(applyTargetSnap(2999.9, 3000), 2999.9);
+  assert.equal(applyTargetSnap(3000.0, 3000), 3000);
+
+  // Other targets remain unsnapped
+  assert.equal(applyTargetSnap(5004.2, 5000), 5004.2);
+  assert.equal(applyTargetSnap(7775.5, 7770), 7775.5);
+
+  const snapped = computeAttemptMetrics(3004.6, 3000);
+  assert.equal(snapped.elapsedMs, 3000);
+  assert.equal(snapped.errorMs, 0);
+  assert.equal(snapped.absErrorMs, 0);
+  assert.equal(snapped.formattedTime, '3.0000');
+  assert.equal(snapped.formattedDelta, '0.0000초');
+  assert.equal(snapped.directionText, '목표 정중앙');
+  assert.equal(snapped.gradeKey, 'perfect');
+
+  const record = createGameRecord({
+    playerName: '보정테스터',
+    targetId: '3',
+    elapsedMs: 3008.9,
+    isBlind: true,
+    timestamp: 100,
+  });
+  assert.equal(record.elapsedMs, 3000);
+  assert.equal(record.errorMs, 0);
 });
 
 test('hasAttempted enforces case-insensitive and whitespace-normalized single play per target', () => {
@@ -171,10 +218,19 @@ test('buildOverallLeaderboard prioritizes completed target count then lowest ave
   assert.equal(overall[0].playerName, '완주자A');
   assert.equal(overall[0].completedCount, 3);
   assert.equal(overall[0].avgAbsErrorMs, 30);
+  assert.equal(formatAbsError(overall[0].avgAbsErrorMs), '0.0300초');
   assert.equal(overall[1].playerName, '완주자B');
   assert.equal(overall[1].avgAbsErrorMs, 200);
   assert.equal(overall[2].playerName, '단일초고수');
   assert.equal(overall[2].completedCount, 1);
+
+  const subMsRecords = [
+    createGameRecord({ playerName: '정밀가', targetId: '3', elapsedMs: 3010.2, isBlind: true, timestamp: 1 }),
+    createGameRecord({ playerName: '정밀가', targetId: '5', elapsedMs: 5000.3, isBlind: true, timestamp: 2 }),
+  ];
+  const subMsOverall = buildOverallLeaderboard(subMsRecords);
+  assert.equal(subMsOverall[0].avgAbsErrorMs, 5.3);
+  assert.equal(formatAbsError(subMsOverall[0].avgAbsErrorMs), '0.0053초');
 });
 
 test('shouldMaskDisplay and getErrorRulerPercent respect boundaries', () => {

@@ -61,8 +61,8 @@ export function StopwatchDial({
             blindCurtainFiredRef.current = true;
             onBlindCurtainRef.current?.();
           }
-          if (digitsRef.current.textContent !== '?.??') {
-            digitsRef.current.textContent = '?.??';
+          if (digitsRef.current.textContent !== '?.????') {
+            digitsRef.current.textContent = '?.????';
             digitsRef.current.dataset.masked = 'true';
             subLabelRef.current.textContent = '감각으로 정지하세요';
           }
@@ -88,7 +88,7 @@ export function StopwatchDial({
       ? formatSeconds(stoppedElapsedMs)
       : phase === 'ready'
         ? formatSeconds(0)
-        : '0.00';
+        : '0.0000';
 
   const ringColor =
     phase === 'stopped'
@@ -203,7 +203,7 @@ export function StopwatchDial({
           <span
             ref={digitsRef}
             data-testid="stopwatch-readout"
-            className={`font-mono text-[clamp(3.3rem,9vw,4.6rem)] font-bold leading-none tracking-tight tabular-nums ${
+            className={`font-mono text-[clamp(2.25rem,6.2vw,2.95rem)] font-bold leading-none tracking-tight tabular-nums ${
               phase === 'stopped'
                 ? stoppedGradeKey === 'perfect'
                   ? 'text-[#008A28]'
@@ -215,7 +215,7 @@ export function StopwatchDial({
           >
             {displayDigits}
           </span>
-          <span className="text-lg font-medium text-[#525E58]">초</span>
+          <span className="text-base font-medium text-[#525E58] sm:text-lg">초</span>
         </div>
 
         <span
